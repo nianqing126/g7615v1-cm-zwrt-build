@@ -1,0 +1,47 @@
+# ZTE ZXHN G7615 V1 中国移动版 (CMCC, vid=155) ZWRT (next + Linux 7.3)
+# 采用源码默认板级: zte_g7615 (Syzygy prod-single-104 双 UBI)
+#   13 MiB 只读校准保护区 + 12 MiB FIT kernel @0x00d00000 + 1 MiB RO bootmeta
+#   + 104 MiB rootfs UBI @0x01a00000 + 125 MiB rootfs_data @0x08200000
+#   + 1 MiB RO bbt_reserved
+# 无线 / PCIe / WOE / caldata 完全跟随上游，无自定义覆盖。
+# 源码 DEVICE_PACKAGES 已含 kmod-mt7915e / kmod-mt7916-firmware /
+# wpad-openssl / zte-wlan-caldata，默认 LAN IP 192.168.1.1。
+CONFIG_TARGET_zte=y
+CONFIG_TARGET_zte_zx279133=y
+CONFIG_TARGET_zte_zx279133_DEVICE_zte_g7615=y
+
+CONFIG_LUCI_LANG_zh_Hans=y
+
+# --- NPU 超频 (上游 luci-app-zte-oc，保持默认配置) ---
+CONFIG_PACKAGE_luci-app-zte-oc=y
+
+# --- IPTV (ZWRT 桥接 / OMCProxy / MSD Hub) ---
+CONFIG_PACKAGE_luci-app-zte-iptv=y
+CONFIG_PACKAGE_zte-iptv-omcproxy=y
+CONFIG_PACKAGE_zte-iptv-msd=y
+
+# --- NPU 智能 SQM ---
+CONFIG_PACKAGE_luci-app-zte-sqm=y
+CONFIG_PACKAGE_luci-i18n-zte-sqm-zh-cn=y
+
+# --- UPnP (nftables 变体) ---
+CONFIG_PACKAGE_luci-app-upnp=y
+CONFIG_PACKAGE_luci-i18n-upnp-zh-cn=y
+CONFIG_PACKAGE_miniupnpd-nftables=y
+
+# --- Argon 主题 ---
+CONFIG_PACKAGE_luci-theme-argon=y
+
+# --- ZWRT Mesh ---
+CONFIG_PACKAGE_luci-app-zte-mesh=y
+
+# --- FlowProxy ---
+CONFIG_PACKAGE_luci-app-flowproxy=y
+
+# --- 同时产出独立 initramfs.itb 与 squashfs-sysupgrade.bin ---
+CONFIG_TARGET_ROOTFS_INITRAMFS=y
+CONFIG_TARGET_ROOTFS_INITRAMFS_SEPARATE=y
+
+# --- ccache 编译缓存加速 (DEVEL 必须同时开启，否则 CCACHE 被 make defconfig 静默清掉) ---
+CONFIG_DEVEL=y
+CONFIG_CCACHE=y

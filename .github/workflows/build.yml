@@ -1,0 +1,196 @@
+name: Build ZTE G7615 V1 CMCC ZWRT Firmware
+
+on:
+  schedule:
+    - cron: '0 0 * * *'   # 每天北京时间 08:00（UTC 00:00）自动跟随最新源码构建
+  workflow_dispatch:
+    inputs:
+      zwrt_ref:
+        description: 'ZWRT 基线（latest=next 分支最新 / pinned=锁定稳定版 6f5733ed / master）'
+        required: true
+        default: 'latest'
+        type: choice
+        options:
+          - latest
+          - pinned
+          - master
+      custom_ref:
+        description: '自定义基线：留空=用上面的下拉选择；填写=优先用它（任意 commit SHA / 分支 / tag）'
+        required: false
+        default: ''
+      version:
+        description: '版本号（留空=自动使用编译时间，如 v20261229-1900，精确到分钟；用于固件文件名与 Release）'
+        required: false
+        default: ''
+      changelog:
+        description: '本次修改内容（写入固件包内 CHANGELOG.txt，并作为 Release 说明）'
+        required: true
+        default: '常规构建'
+
+permissions:
+  contents: write
+
+jobs:
+  build-firmware:
+    runs-on: ubuntu-24.04
+    env:
+      CCACHE_COMPILERCHECK: content
+      CCACHE_SLOPPINESS: file_macro,locale,time_macros
+      CCACHE_MAXSIZE: 4G
+      CCACHE_DIR: build/zwrt/.ccache
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Resolve firmware version
+        id: ver
+        env:
+          RAW_VERSION: ${{ inputs.version }}
+        run: |
+          V="${RAW_VERSION:-v$(TZ=Asia/Shanghai date '+%Y%m%d-%H%M')}"
+          V="$(printf '%s' "$V" | sed 's/[^A-Za-z0-9._-]/_/g')"
+          echo "version=$V" >> "$GITHUB_OUTPUT"
+          echo "Resolved firmware version: $V"
+
+      - name: Free disk space on runner
+        run: |
+          sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc /opt/hostedtoolcache/CodeQL
+          sudo docker image prune --all --force || true
+          df -h
+
+      - name: Install OpenWrt/ZWRT build dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y \
+            ack antlr3 asciidoc autoconf automake autopoint binutils bison \
+            build-essential bzip2 ccache cmake cpio curl device-tree-compiler \
+            ecj fastjar flex gawk gettext gcc-multilib g++-multilib git gperf \
+            haveged help2man intltool lib32gcc-s1 libc6-dev-i386 libelf-dev \
+            libglib2.0-dev libgmp3-dev libltdl-dev libmpc-dev libmpfr-dev \
+            libncurses-dev libpython3-dev libreadline-dev libssl-dev libtool \
+            lrzsz msmtp nano ninja-build p7zip p7zip-full patch pkgconf \
+            python3 python3-pip python3-ply python3-docutils python3-pyelftools \
+            qemu-utils re2c rsync scons squashfs-tools subversion swig texinfo \
+            uglifyjs upx-ucl unzip vim wget xmlto xxd zlib1g-dev zstd
+
+      - name: Cache ZWRT downloads & ccache
+        uses: actions/cache@v4
+        with:
+          path: |
+            build/zwrt/dl
+            build/zwrt/.ccache
+          key: zwrt-g7615cm-cache-${{ hashFiles('scripts/build-zwrt.sh', 'zwrt/**') }}-${{ github.run_id }}
+          restore-keys: |
+            zwrt-g7615cm-cache-${{ hashFiles('scripts/build-zwrt.sh', 'zwrt/**') }}-
+            zwrt-g7615cm-cache-
+            zwrt-g7615cm-dl-
+
+      - name: Build ZWRT firmware for ZTE G7615 V1 CMCC
+        env:
+          ZWRT_REF: ${{ inputs.custom_ref != '' && inputs.custom_ref || inputs.zwrt_ref || 'latest' }}
+          FW_VERSION: ${{ steps.ver.outputs.version }}
+        run: |
+          echo "==> Selected ZWRT baseline ref: $ZWRT_REF"
+          chmod +x scripts/build-zwrt.sh
+          mkdir -p build/zwrt/.ccache
+          ccache -z || true
+          ./scripts/build-zwrt.sh
+          ccache -s || true
+
+      - name: Generate version & changelog file into firmware package
+        env:
+          FW_VERSION: ${{ steps.ver.outputs.version }}
+          FW_CHANGELOG: ${{ inputs.changelog || '每日定时跟随最新源码构建' }}
+          ZWRT_REF: ${{ inputs.custom_ref != '' && inputs.custom_ref || inputs.zwrt_ref || 'latest' }}
+        run: |
+          cat > out/VERSION.txt <<EOF
+          ZTE ZXHN G7615 V1 (CMCC) ZWRT Firmware
+          ======================================
+          Version   : ${FW_VERSION}
+          Release   : ${FW_CHANGELOG}
+          Build Date: $(TZ=Asia/Shanghai date '+%Y-%m-%d %H:%M:%S %Z')
+          Commit    : ${{ github.sha }}
+          Kernel    : Linux 7.3
+          Target    : zte/zx279133 (Device zte_g7615, ZX279132 SoC)
+          Partition : Syzygy prod-single-104 dual-UBI (13M RO + 12M kernel + 104M rootfs + 125M overlay)
+          Default IP: 192.168.1.1
+          Features  : Wi-Fi 6 (stock WOE), NPU OC, IPTV, SQM, UPnP, Mesh, FlowProxy, Argon
+          ZWRT Base : $(grep '^ZWRT_COMMIT=' out/BASELINE.txt | cut -d= -f2 | cut -c1-12) ($ZWRT_REF)
+          EOF
+          cp out/VERSION.txt out/CHANGELOG.txt
+
+      - name: Rename firmware files with version
+        env:
+          VERSION: ${{ steps.ver.outputs.version }}
+        run: |
+          cd out
+          mv g7615v1-cm-zwrt-initramfs.itb "g7615v1-cm-zwrt-${VERSION}-initramfs.itb"
+          mv g7615v1-cm-zwrt-sysupgrade.bin "g7615v1-cm-zwrt-${VERSION}-sysupgrade.bin"
+          mv g7615v1-cm-zwrt.manifest "g7615v1-cm-zwrt-${VERSION}.manifest"
+          mv VERSION.txt "g7615v1-cm-zwrt-${VERSION}-VERSION.txt"
+          mv CHANGELOG.txt "g7615v1-cm-zwrt-${VERSION}-CHANGELOG.txt"
+          mv BASELINE.txt "g7615v1-cm-zwrt-${VERSION}-BASELINE.txt"
+          rm -f SHA256SUMS
+          ls -lh
+
+      - name: Refresh SHA256SUMS
+        env:
+          VERSION: ${{ steps.ver.outputs.version }}
+        run: |
+          cd out
+          sha256sum \
+            "g7615v1-cm-zwrt-${VERSION}-initramfs.itb" \
+            "g7615v1-cm-zwrt-${VERSION}-sysupgrade.bin" \
+            "g7615v1-cm-zwrt-${VERSION}.manifest" \
+            "g7615v1-cm-zwrt-${VERSION}-VERSION.txt" \
+            "g7615v1-cm-zwrt-${VERSION}-CHANGELOG.txt" \
+            "g7615v1-cm-zwrt-${VERSION}-BASELINE.txt" \
+            > "g7615v1-cm-zwrt-${VERSION}-SHA256SUMS"
+
+      - name: Upload build artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: G7615V1-CM-ZWRT-${{ steps.ver.outputs.version }}
+          path: |
+            out/g7615v1-cm-zwrt-${{ steps.ver.outputs.version }}-initramfs.itb
+            out/g7615v1-cm-zwrt-${{ steps.ver.outputs.version }}-sysupgrade.bin
+            out/g7615v1-cm-zwrt-${{ steps.ver.outputs.version }}.manifest
+            out/g7615v1-cm-zwrt-${{ steps.ver.outputs.version }}-VERSION.txt
+            out/g7615v1-cm-zwrt-${{ steps.ver.outputs.version }}-CHANGELOG.txt
+            out/g7615v1-cm-zwrt-${{ steps.ver.outputs.version }}-BASELINE.txt
+            out/g7615v1-cm-zwrt-${{ steps.ver.outputs.version }}-SHA256SUMS
+
+      - name: Create/Update GitHub Release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ steps.ver.outputs.version }}
+          name: ZTE G7615 V1 移动版 ZWRT ${{ steps.ver.outputs.version }}
+          body: |
+            ## ZTE ZXHN G7615 V1 中国移动版（CMCC）ZWRT 固件 ${{ steps.ver.outputs.version }}
+
+            ### 本次修改内容
+            ${{ inputs.changelog || '每日定时跟随最新源码构建' }}
+
+            ### 分区与引导方案
+            - 源码默认 `zte_g7615`（**Syzygy `prod-single-104` 双 UBI**）
+            - `13 MiB` 只读校准保护区 + `12 MiB` 64-bit FIT `kernel @0x00d00000` + `1 MiB` RO `bootmeta`
+            - `104 MiB` `rootfs` UBI `@0x01a00000` + `125 MiB` `rootfs_data` `@0x08200000` + `1 MiB` RO `bbt_reserved`
+            - **必须先刷 Syzygy `M6.19-OPEN` U-Boot**，原厂 `U-Boot 2016.01` 下 `platform.sh` 会拒绝直刷 `sysupgrade.bin`
+            - 内存引导必须带 `#conf@132SG`，切勿混用其他机型 `initramfs.itb`
+
+            ### 内置功能
+            - Wi-Fi 6 + WOE / HW BA Reorder 完全跟随上游，`zte-wlan-caldata` 由上游 `DEVICE_PACKAGES` 自带
+            - NPU 超频（`luci-app-zte-oc`，默认配置）
+            - IPTV / NPU 智能 SQM / UPnP（nftables 版）/ ZWRT Mesh / FlowProxy / Argon 主题
+            - 默认 LAN IP：`192.168.1.1`（源码默认，无自定义网络脚本）
+
+            ### 校验与刷机
+            各文件 SHA256 见附件 SHA256SUMS。完整流程（TTL 接线 → 内存引导 → 全盘备份 → 刷 Syzygy U-Boot → 恢复页刷固件 → 救砖）见仓库 `docs/G7615-V1-移动版-刷机全流程.md`。
+          files: |
+            out/g7615v1-cm-zwrt-${{ steps.ver.outputs.version }}-initramfs.itb
+            out/g7615v1-cm-zwrt-${{ steps.ver.outputs.version }}-sysupgrade.bin
+            out/g7615v1-cm-zwrt-${{ steps.ver.outputs.version }}.manifest
+            out/g7615v1-cm-zwrt-${{ steps.ver.outputs.version }}-VERSION.txt
+            out/g7615v1-cm-zwrt-${{ steps.ver.outputs.version }}-CHANGELOG.txt
+            out/g7615v1-cm-zwrt-${{ steps.ver.outputs.version }}-BASELINE.txt
+            out/g7615v1-cm-zwrt-${{ steps.ver.outputs.version }}-SHA256SUMS
