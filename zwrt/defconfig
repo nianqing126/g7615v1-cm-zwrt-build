@@ -1,4 +1,4 @@
-# ZTE ZXHN G7615 V1 中国移动版 (CMCC, vid=155) ZWRT (next + Linux 7.3)
+# ZTE ZXHN G7615 V1 中国移动版 (CMCC, vid=155) ZWRT (master + Linux 7.3)
 # 采用源码默认板级: zte_g7615 (Syzygy prod-single-104 双 UBI)
 #   13 MiB 只读校准保护区 + 12 MiB FIT kernel @0x00d00000 + 1 MiB RO bootmeta
 #   + 104 MiB rootfs UBI @0x01a00000 + 125 MiB rootfs_data @0x08200000

@@ -30,13 +30,9 @@ case "$ZWRT_REF" in
     ZWRT_COMMIT="$ZWRT_PINNED_COMMIT"
     echo "==> Baseline: PINNED commit $ZWRT_COMMIT"
     ;;
-  latest|next)
-    ZWRT_COMMIT="$(git -C "$WORK_DIR" rev-parse refs/remotes/origin/next)"
-    echo "==> Baseline: LATEST next HEAD $ZWRT_COMMIT"
-    ;;
-  master)
+  latest|next|master)
     ZWRT_COMMIT="$(git -C "$WORK_DIR" rev-parse refs/remotes/origin/master)"
-    echo "==> Baseline: master HEAD $ZWRT_COMMIT"
+    echo "==> Baseline: LATEST master HEAD $ZWRT_COMMIT"
     ;;
   *)
     ZWRT_COMMIT="${ZWRT_COMMIT:-$ZWRT_REF}"

@@ -1,6 +1,6 @@
 # ZTE ZXHN G7615 V1 移动版（CMCC）ZWRT 云编译
 
-基于上游 [fxfall/ZWRT](https://github.com/fxfall/ZWRT) `next` 分支，为 **ZXHN G7615 V1 中国移动版**编译固件。无线、PCIe、WOE、caldata、网络默认配置**完全跟随上游源码**，仅内置插件集与编译日期注入。
+基于上游 [fxfall/ZWRT](https://github.com/fxfall/ZWRT) `master` 分支，为 **ZXHN G7615 V1 中国移动版**编译固件。无线、PCIe、WOE、caldata、网络默认配置**完全跟随上游源码**，仅内置插件集与编译日期注入。
 
 ## 机型信息
 
@@ -28,7 +28,7 @@
 
 ## 触发方式
 
-- **每日定时**：北京时间 **08:00**（UTC `0 0 * * *`），自动跟随上游 `next` 最新源码
+- **每日定时**：北京时间 **08:00**（UTC `0 0 * * *`），自动跟随上游 `master` 最新源码
 - **手动触发**：`Actions → Build ZTE G7615 V1 CMCC ZWRT Firmware → Run workflow`
   - `zwrt_ref`：`latest`（默认）/ `pinned`（`6f5733ed`）/ `master`
   - `custom_ref`：任意 commit SHA / 分支 / tag（优先）
