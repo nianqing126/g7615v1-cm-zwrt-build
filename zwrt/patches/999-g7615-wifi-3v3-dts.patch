@@ -1,0 +1,98 @@
+--- a/target/linux/zte/files/arch/arm64/boot/dts/zte/zx279132-zte-g7615.dts
++++ b/target/linux/zte/files/arch/arm64/boot/dts/zte/zx279132-zte-g7615.dts
+@@ -240,6 +240,21 @@
+ };
+ 
+ &spifc {
++	/*
++	 * WiFi 3.3V rail enable is wired to pad 54 (gpio3.6 / p3-11), which is
++	 * also SPIFC's SIO0. The SPIFC driver pulses it as a GPIO (wifi-3v3-gpios)
++	 * before claiming its pins: the rail holds once asserted, and the pinctrl
++	 * select hands the pad back to SPIFC. It must not carry a gpio-hog (that
++	 * steals the pad and SPI-NAND ID reads time out with -110).
++	 *
++	 * The SFC driver only selects a state named "active" (dual-flash boards),
++	 * so the pinctrl state is renamed from the dtsi's "default"; without this
++	 * it never claims/muxes its pins, which is also what re-muxes p3-11 back
++	 * to SIO0 after the wifi-3v3 pulse.
++	 */
++	pinctrl-names = "active";
++	pinctrl-0 = <&spifc_pins>;
++	wifi-3v3-gpios = <&gpio3 6 GPIO_ACTIVE_HIGH>;
+ 	spi-max-frequency = <104000000>;
+ 	status = "okay";
+ 
+@@ -380,3 +395,42 @@
+ 	memory-region = <&woe_ddr_reserved>;
+ 	status = "okay";
+ };
++
++/*
++ * WiFi rail enables + PERST#, hogged high at gpiochip registration time
++ * (well before the PCIe driver probes). A/B verified on hardware on a
++ * China Mobile G7615 V1 (ZX279132, MT7916 DBDC): removing any one of the
++ * three rails leaves both PCIe endpoints absent (Device not found,
++ * RC LTSSM stuck in Detect.Quiet).
++ *   wifi-1v0 = gpio 48 (gpio3.0)  required
++ *   wifi-1v8 = gpio 35 (gpio2.3)  required
++ *   PERST#   = gpio 25 (gpio1.9, active low; hog output-high = released)
++ * wifi-3v3 = gpio 54 (gpio3.6 / p3-11) is shared with SPIFC SIO0, so it is
++ * pulsed by the SPIFC driver instead of a hog -- see the &spifc node above.
++ */
++&gpio1 {
++	wifi-perst-hog {
++		gpio-hog;
++		gpios = <9 0>;
++		output-high;
++		line-name = "wifi-perst-enable";
++	};
++};
++
++&gpio2 {
++	wifi-1v8-hog {
++		gpio-hog;
++		gpios = <3 0>;
++		output-high;
++		line-name = "wifi-1v8-enable";
++	};
++};
++
++&gpio3 {
++	wifi-1v0-hog {
++		gpio-hog;
++		gpios = <0 0>;
++		output-high;
++		line-name = "wifi-1v0-enable";
++	};
++};
+--- a/target/linux/zte/files/arch/arm64/boot/dts/zte/zx279132-zte-g7615-nowifi.dts
++++ b/target/linux/zte/files/arch/arm64/boot/dts/zte/zx279132-zte-g7615-nowifi.dts
+@@ -44,3 +44,28 @@
+ 	/delete-property/ memory-region;
+ 	status = "disabled";
+ };
++
++&spifc {
++	/delete-property/ wifi-3v3-gpios;
++};
++
++&gpio1 {
++	wifi-perst-hog {
++		/delete-property/ output-high;
++		output-low;
++	};
++};
++
++&gpio2 {
++	wifi-1v8-hog {
++		/delete-property/ output-high;
++		output-low;
++	};
++};
++
++&gpio3 {
++	wifi-1v0-hog {
++		/delete-property/ output-high;
++		output-low;
++	};
++};
