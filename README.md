@@ -7,7 +7,7 @@
 | 项目 | 值 |
 |---|---|
 | 机型 | ZTE ZXHN G7615 V1（CMCC `vid=155`，兼容 CU `57` / CT `91,105,141` 同平台） |
-| Target Profile | `zte_g7615`（`zte / zx279133` subtarget） |
+| Target Profile | `zte_g7615`（`zte / zx279132` subtarget） |
 | SoC | ZX279132 四核 Cortex-A53 + 512 MiB DDR + 256 MiB SPI-NAND |
 | 分区方案 | **Syzygy `prod-single-104` 双 UBI**（13M 只读校准区 + 12M FIT kernel + 1M bootmeta + 104M rootfs + 125M overlay + 1M BBT） |
 | 默认 IP | `192.168.1.1`（源码默认，无自定义网络脚本） |

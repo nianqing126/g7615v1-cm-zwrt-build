@@ -7,8 +7,8 @@
 # 源码 DEVICE_PACKAGES 已含 kmod-mt7915e / kmod-mt7916-firmware /
 # wpad-openssl / zte-wlan-caldata，默认 LAN IP 192.168.1.1。
 CONFIG_TARGET_zte=y
-CONFIG_TARGET_zte_zx279133=y
-CONFIG_TARGET_zte_zx279133_DEVICE_zte_g7615=y
+CONFIG_TARGET_zte_zx279132=y
+CONFIG_TARGET_zte_zx279132_DEVICE_zte_g7615=y
 
 CONFIG_LUCI_LANG_zh_Hans=y
 

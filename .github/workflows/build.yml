@@ -111,7 +111,7 @@ jobs:
           Build Date: $(TZ=Asia/Shanghai date '+%Y-%m-%d %H:%M:%S %Z')
           Commit    : ${{ github.sha }}
           Kernel    : Linux 7.3
-          Target    : zte/zx279133 (Device zte_g7615, ZX279132 SoC)
+          Target    : zte/zx279132 (Device zte_g7615, ZX279132 SoC)
           Partition : Syzygy prod-single-104 dual-UBI (13M RO + 12M kernel + 104M rootfs + 125M overlay)
           Default IP: 192.168.1.1
           Features  : Wi-Fi 6 (stock WOE), NPU OC, IPTV, SQM, UPnP, Mesh, FlowProxy, Argon

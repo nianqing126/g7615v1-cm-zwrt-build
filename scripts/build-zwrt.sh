@@ -94,7 +94,7 @@ make download -j8
 echo "==> Building ZWRT firmware with $JOBS jobs..."
 make -j"$JOBS" || make -j1 V=s
 
-BIN_DIR="$WORK_DIR/bin/targets/zte/zx279133"
+BIN_DIR="$WORK_DIR/bin/targets/zte/zx279132"
 echo "==> Firmware files in $BIN_DIR:"
 ls -lh "$BIN_DIR"/* 2>/dev/null || true
 
