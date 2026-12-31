@@ -44,6 +44,16 @@ echo "==> Checking out ZWRT commit $ZWRT_COMMIT ..."
 git -C "$WORK_DIR" checkout -f "$ZWRT_COMMIT"
 git -C "$WORK_DIR" clean -fd -e dl -e .ccache
 
+# Apply local patches (zwrt/patches/*.patch) on top of the upstream baseline.
+# Re-applied on every run because checkout -f / clean -fd resets the tree.
+if compgen -G "$ROOT_DIR/zwrt/patches/*.patch" > /dev/null; then
+    echo "==> Applying local patches from zwrt/patches/ ..."
+    for p in "$ROOT_DIR"/zwrt/patches/*.patch; do
+        echo "    git apply $(basename "$p")"
+        git -C "$WORK_DIR" apply --whitespace=nowarn "$p"
+    done
+fi
+
 mkdir -p "$OUT_DIR"
 echo "ZWRT_REF=$ZWRT_REF" > "$OUT_DIR/BASELINE.txt"
 echo "ZWRT_COMMIT=$ZWRT_COMMIT" >> "$OUT_DIR/BASELINE.txt"
