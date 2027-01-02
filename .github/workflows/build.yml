@@ -1,8 +1,8 @@
 name: Build ZTE G7615 V1 CMCC ZWRT Firmware
 
 on:
-  schedule:
-    - cron: '0 0 * * *'   # 每天北京时间 08:00（UTC 00:00）自动跟随最新源码构建
+# [PAUSED 2027-01-02]   schedule:
+#     - cron: '0 0 * * *'   # 每天北京时间 08:00（UTC 00:00）自动跟随最新源码构建
   workflow_dispatch:
     inputs:
       zwrt_ref:
